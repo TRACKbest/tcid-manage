@@ -16,6 +16,7 @@ env:
   GCP_DEPLOY_SA: tcid-deployer@tcid-project.iam.gserviceaccount.com
   GCP_WIF_PROVIDER: projects/401644738186/locations/global/workloadIdentityPools/github/providers/github-oidc
   REGISTRY: africa-south1-docker.pkg.dev/tcid-project/tcid-repo
+  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0
 
 permissions:
   contents: read
@@ -123,7 +124,7 @@ jobs:
       # a public client identifier, restricted to the site in Google Cloud.
       - name: Secret scan (Trivy)
         run: |
-          docker run --rm -v "$PWD:/src" aquasec/trivy:0.63.0 fs --scanners secret \
+          docker run --rm -v "$PWD:/src" "$TRIVY_IMAGE" fs --scanners secret \
             --skip-files /src/frontend/src/Components/firebase.js \
             --exit-code 1 --no-progress /src
 
@@ -132,7 +133,7 @@ jobs:
       # "trivy config" takes a single directory: the whole repository.
       - name: Configuration scan (Trivy)
         run: |
-          docker run --rm -v "$PWD:/src" aquasec/trivy:0.63.0 config \
+          docker run --rm -v "$PWD:/src" "$TRIVY_IMAGE" config \
             --severity HIGH,CRITICAL --exit-code 0 /src
 
   images:
@@ -156,12 +157,30 @@ jobs:
       # DevSecOps gate: no image with a fixable CRITICAL vulnerability ships.
       - name: Scan images (Trivy)
         run: |
+          failed=0
           for image in tcid-backend:ci tcid-frontend:ci; do
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.63.0 \
-              image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --no-progress "$image"
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.63.0 \
-              image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress --quiet "$image"
+            report="$RUNNER_TEMP/trivy-${image%:ci}.json"
+            if ! docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+                -v trivy-cache:/root/.cache/trivy "$TRIVY_IMAGE" image \
+                --image-src docker --scanners vuln --severity CRITICAL,HIGH \
+                --ignore-unfixed --no-progress --format json "$image" > "$report"; then
+              echo "::error title=Trivy scan failed::Could not scan $image. See the scan step for the scanner error."
+              failed=1
+              continue
+            fi
+
+            jq -r '.Results[]?.Vulnerabilities[]? |
+              [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion] | @tsv' "$report"
+            critical=$(jq -r '.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL") |
+              [.VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion] | @tsv' "$report")
+            if [ -n "$critical" ]; then
+              while IFS=$'\t' read -r id package installed fixed; do
+                echo "::error title=Critical dependency in $image::$id $package ($installed); fixed in $fixed"
+              done <<< "$critical"
+              failed=1
+            fi
           done
+          exit "$failed"
 
       - name: Authenticate to Google Cloud (OIDC, no key)
         if: env.PUBLISH == 'true'
