@@ -13,7 +13,7 @@ RUN npm run build
 
 # Unprivileged nginx (uid 101, port 8080): runs under the Kubernetes
 # "restricted" Pod Security Standard.
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM nginx/nginx-unprivileged:1.30.9-alpine
 # Pull Alpine security fixes published after the base image was built.
 USER root
 RUN apk upgrade --no-cache
