@@ -70,8 +70,8 @@ flowchart LR
   FE --> JW
   JLB --> JVB
   TLB --> TU
-  BE -. médias .-> GCS[(Cloud Storage<br/>tcidcenter-media)]
-  CJ -. dumps 30 j .-> BK[(tcidcenter-backups)]
+  BE -. médias .-> GCS[(Cloud Storage<br/>tcid-project-media)]
+  CJ -. dumps 30 j .-> BK[(tcid-project-backups)]
 
   GH[GitHub Actions<br/>OIDC sans clé] -->|build · Trivy · push| AR[(Artifact Registry)]
   GH -->|apply · sauvegarde · migrate · smoke tests · rollback| GKE

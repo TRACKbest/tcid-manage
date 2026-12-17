@@ -12,16 +12,16 @@
 # here and kept in Secret Manager, private buckets, TLS 1.2+, Cloud Armor.
 set -euo pipefail
 
-PROJECT_ID=${PROJECT_ID:-tcidcenter}
+PROJECT_ID=${PROJECT_ID:-tcid-project}
 REGION=${REGION:-africa-south1}
 CLUSTER=${CLUSTER:-tcid-cluster}
 REPO=${REPO:-tcid-repo}
 GITHUB_REPO=${GITHUB_REPO:-TRACKbest/tcid-manage}
-MEDIA_BUCKET=${MEDIA_BUCKET:-tcidcenter-media}
-BACKUP_BUCKET=${BACKUP_BUCKET:-tcidcenter-backups}
+MEDIA_BUCKET=${MEDIA_BUCKET:-tcid-project-media}
+BACKUP_BUCKET=${BACKUP_BUCKET:-tcid-project-backups}
 DEPLOY_SA=tcid-deployer@${PROJECT_ID}.iam.gserviceaccount.com
 
-gcloud config set project "$PROJECT_ID" >/dev/null
+export CLOUDSDK_CORE_PROJECT="$PROJECT_ID"
 PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
 CNPG_VERSION=1.30.1
 step() { printf '\n==> %s\n' "$*"; }

@@ -147,7 +147,7 @@ spec:
             driver: gcsfuse.csi.storage.gke.io
             readOnly: true
             volumeAttributes:
-              bucketName: tcidcenter-media
+              bucketName: tcid-project-media
               mountOptions: "implicit-dirs,uid=101,gid=101"
 ---
 apiVersion: v1

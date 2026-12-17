@@ -1,6 +1,6 @@
 # Deployment on Google Kubernetes Engine
 
-Production runs on **GKE Autopilot** (project `tcidcenter`, region
+Production runs on **GKE Autopilot** (project `tcid-project`, region
 `africa-south1`, closest to Madagascar). The former VPS deployment (Docker
 Compose + Caddy) is retired; `docker-compose.yml` remains for local runs.
 
@@ -11,8 +11,8 @@ Compose + Caddy) is retired; `docker-compose.yml` remains for local runs.
 | Edge | Global HTTPS load balancer (static IP `tcid-ip`), Google-managed certificate, HTTP→HTTPS redirect, TLS 1.2+ policy |
 | Web | `frontend` (unprivileged nginx, React build) → `backend` (Django/Daphne ASGI), HPA 2–10 pods |
 | Data | PostgreSQL 16 in high availability with CloudNativePG (primary + synchronous standby, one per zone, 2 × 10 Gi), Redis (WebSocket channel layer) |
-| Files | Cloud Storage bucket `tcidcenter-media` mounted through the GCS FUSE CSI driver |
-| Backups | Nightly `pg_dump` CronJob into `tcidcenter-backups` (deleted after 30 days) |
+| Files | Cloud Storage bucket `tcid-project-media` mounted through the GCS FUSE CSI driver |
+| Backups | Nightly `pg_dump` CronJob into `tcid-project-backups` (deleted after 30 days) |
 | Classroom | Jitsi (web, prosody, jicofo) + videobridge on a UDP load balancer (`tcid-jvb-ip`, port 10000) + TURN over TCP 3478 (`tcid-turn-ip`) |
 
 Security: namespace `tcid` enforces the *restricted* Pod Security Standard,
@@ -48,17 +48,16 @@ Nothing has to be configured in GitHub: the workflow carries the Google Cloud
 identifiers (none is secret) and authenticates through Workload Identity
 Federation. Every push to `main` deploys.
 
-DNS (Cloudflare): `A` records for `@` and `www` pointing to the `tcid-ip`
-address (`136.69.9.92`). Two supported modes:
+In Cloudflare, create DNS-only `A` records for `@` and `www` pointing to
+the reserved GKE IPv4 address. Retrieve it with:
 
-- **DNS only** (grey cloud): Google issues and renews the `tcid-cert`
-  managed certificate by itself.
-- **Proxied** (orange cloud, SSL/TLS mode *Full*): Google cannot validate the
-  domain, so the load balancer serves an origin certificate stored in the
-  `tcid-origin-tls` secret (self-signed, valid one year), added to the
-  Ingress with
-  `kubectl -n tcid patch ingress tcid --type=merge -p '{"spec":{"tls":[{"secretName":"tcid-origin-tls"}]}}'`.
-  A Cloudflare Origin CA certificate can replace it to use *Full (strict)*.
+```bash
+gcloud compute addresses describe tcid-ip --global --project=tcid-project --format='value(address)'
+```
+
+Keep both records DNS-only so Google can issue and renew the `tcid-cert`
+certificate. Check its status with
+`kubectl -n tcid describe managedcertificate tcid-cert`.
 
 ## Daily operations
 

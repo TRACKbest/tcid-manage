@@ -6,7 +6,7 @@
 #   ./infra/deploy.sh deploy   # sync secrets, apply manifests, migrate, smoke tests
 set -euo pipefail
 
-PROJECT_ID=${PROJECT_ID:-tcidcenter}
+PROJECT_ID=${PROJECT_ID:-tcid-project}
 REGION=${REGION:-africa-south1}
 REGISTRY="$REGION-docker.pkg.dev/$PROJECT_ID/tcid-repo"
 TAG=${TAG:-$(git rev-parse HEAD)}

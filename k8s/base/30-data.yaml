@@ -152,5 +152,5 @@ spec:
               csi:
                 driver: gcsfuse.csi.storage.gke.io
                 volumeAttributes:
-                  bucketName: tcidcenter-backups
+                  bucketName: tcid-project-backups
                   mountOptions: "implicit-dirs,uid=70,gid=70"

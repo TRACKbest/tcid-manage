@@ -134,7 +134,7 @@ spec:
           csi:
             driver: gcsfuse.csi.storage.gke.io
             volumeAttributes:
-              bucketName: tcidcenter-media
+              bucketName: tcid-project-media
               mountOptions: "implicit-dirs,uid=10001,gid=10001,file-mode=644,dir-mode=755"
 ---
 apiVersion: v1
